@@ -1,0 +1,131 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Brain Conversation</title>
+<meta name="claude:search" content="A daily affirmation app: check your mood, hear and repeat eight sentences with reasons and examples, then journal. Shows a streak and weekly or monthly mood graph, in a calm phone-style layout.">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9eff0;--ink:#17323a;--soft:#4f6a72;--card:#fff;--line:#c5d4d7;--go:#1f6f78;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e2027;--ink:#e3eef0;--soft:#9db5bb;--card:#17303a;--line:#2c4a54;--go:#7cc9c4;--on:#08252a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e2027;--ink:#e3eef0;--soft:#9db5bb;--card:#17303a;--line:#2c4a54;--go:#7cc9c4;--on:#08252a;color-scheme:dark}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:64px 20px 40px}
+#mute{position:fixed;top:env(safe-area-inset-top,0px);right:0;margin:8px 12px;z-index:5}
+select{width:100%;min-height:48px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+h1,h2,.say{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.2}
+h1{font-size:2rem;margin:12px 0}h2{font-size:1.3rem;margin:28px 0 10px}
+.soft{color:var(--soft)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-height:48px}
+button.go{background:var(--go);color:var(--on);border:0;width:100%;margin-top:12px;font-weight:600}
+button[aria-pressed=true]{border:2px solid var(--go)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.moods button{font-size:.75rem;padding:8px 0}.moods b{display:block;font-size:1.8rem}
+.path{display:flex;gap:5px}.path i{flex:1;height:5px;border-radius:3px;background:var(--line)}.path i.on{background:var(--go)}
+.say{font-size:2rem;margin:28px 0 16px}
+.ex{border-left:3px solid var(--go);padding-left:14px;font-family:Newsreader,Georgia,serif;font-size:1.25rem}
+.ring{width:240px;height:240px;border-radius:50%;margin:24px auto;display:grid;place-items:center;background:conic-gradient(var(--go) var(--p),var(--line) 0)}
+.ring div{width:224px;height:224px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:3rem;font-family:Newsreader,Georgia,serif}
+textarea{width:100%;min-height:110px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+svg{width:100%;background:var(--card);border-radius:14px}
+</style>
+<button id="mute"></button>
+<main id="app"></main>
+<script>
+const S=[
+["I’m safe right now.","Your brain reacts to imagined threats as if real. Reset stress.",["I’m safe right now—no danger is present.","I’m not in a car crash, so I’m safe.","I’m not being attacked—this is my body, not a threat.","My mind is predicting the worst, but in this moment I’m okay.","This feeling is loud, but it isn’t proof of danger.","It’s a hard email, not an emergency.","I feel tense, so I’ll breathe and notice that I’m okay right now.","That worry is about later. Right now I can settle.","A mistake is uncomfortable, but it can’t hurt me in this moment."]],
+["I can change my brain.","Neuroplasticity allows daily rewiring. You’re not stuck.",["I used to fear public speaking, but I’m changing that.","My brain can learn new ways to think.","I’m not broken—I’m growing.","I always mess this up becomes I’m still learning this.","I can’t do it becomes I can’t do it yet.","That’s just how I am becomes that’s a habit I can reshape.","One bad thought doesn’t set my day. I can choose the next one.","I failed once, and now I know what to try differently.","Each time I redirect a worry, I’m practicing a new path."]],
+["I’m enough.","Self-worth shapes thought patterns.",["My voice matters in this conversation.","I’m not invisible—I matter.","My actions have impact.","I’m not good enough becomes I’m worthy while I’m still improving.","Someone else’s success doesn’t shrink mine.","I made a mistake, and I’m still enough.","I don’t have to be perfect to deserve kindness.","Today’s effort counts, even if it’s smaller than I hoped.","Criticism can teach me without defining me."]],
+["Every day is a new opportunity.","Focusing on what’s possible lights up the part of your brain that helps you stay hopeful and take action.",["Today, I can start fresh, no matter yesterday.","New chances appear every morning.","I can choose a better path today.","Yesterday was rough, and today is still unwritten.","I ran out of time becomes I get another chance to begin.","I fell behind, so I’ll take one step forward now.","A setback is a place to restart from.","Instead of dreading today, I’ll look for one good opening.","It’s not too late to make this day count."]],
+["Stop saying why, start saying what’s next.","Action over blame builds resilience.",["I lost my job—what’s my next step?","I’m hurt—what can I do now?","I’m sad, but what can I change?","Why me becomes what can I do from here?","The plan fell apart, so what’s plan B?","I got criticized. What can I use from it?","I’m overwhelmed. What’s the smallest next task?","We had an argument. What can I say to repair it?","I missed my goal. What will I adjust this week?"]],
+["My presence in the world matters.","Agency fuels hope and identity.",["I’m not invisible—I matter.","My actions have impact.","My voice matters in this conversation.","Nobody notices me becomes I can reach out to someone first.","A kind word from me can change someone’s day.","I feel small, but I still have something to give.","I don’t need applause for my effort to count.","My quiet presence can still support someone.","Instead of pulling back, I’ll show up in one small way."]],
+["Don’t just think it—say it.","Speaking activates memory and belief.",["I’m capable of change.","I choose peace today.","I am enough, and I belong.","I can handle the next step.","I’m nervous, and I’m doing it anyway.","I release what I can’t control.","I speak to myself the way I’d speak to a friend.","I’m making progress, even when it’s slow.","I have gotten through hard days before."]],
+["Remember: Your brain believes what you repeat. So choose positive thoughts. Say them daily, and they become your new reality.","Consistency rewires the brain.",["When I hear I can’t, I’ll answer I’m learning how.","When I hear it’s hopeless, I’ll answer there’s one thing I can try.","When I hear I’m behind, I’ll answer I’m moving at my pace.","When I hear I always fail, I’ll answer I’ve succeeded before.","When I hear nobody cares, I’ll answer I can reach out.","When I hear today is ruined, I’ll answer I can reset now."]]];
+const M=[["😢","Sad"],["😞","Down"],["😐","Neutral"],["😊","Well"],["😄","Great"]];
+const KEY="brainTalk";
+let D={days:{},voice:true,theme:"auto",seen:false};
+try{Object.assign(D,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const key=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return d.toLocaleDateString("en-CA")};
+const today=()=>D.days[key()]||(D.days[key()]={});
+const app=document.getElementById("app");
+let timer,i=0,picks=[],range=7;
+function stop(){seq++;clearInterval(timer);try{speechSynthesis.cancel()}catch(e){}}
+const NOVELTY=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)/;
+const rank=v=>/premium|enhanced|natural|siri/i.test(v.name+v.voiceURI)?0:/^(Samantha|Ava|Allison|Karen|Moira|Daniel|Google)/.test(v.name)?1:2;
+const voices=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!NOVELTY.test(v.name)).sort((a,b)=>rank(a)-rank(b)):[];
+let seq=0;
+function speak(text,example){if(!D.voice||!window.speechSynthesis)return;const q=text.match(/[^.?!]+[.?!]*/g),id=++seq;if(example)q.push(example);
+const say=n=>{if(id!==seq||!D.voice||n>=q.length)return;const u=new SpeechSynthesisUtterance(q[n].trim()),l=voices(),v=l.find(x=>x.voiceURI===D.voiceURI)||l[0];if(v){u.voice=v;u.lang=v.lang}u.rate=.95;u.onend=()=>setTimeout(say,1000,n+1);window.current=u;speechSynthesis.speak(u)};say(0)}
+const muteBtn=document.getElementById("mute");
+function setVoice(on){D.voice=on;save();muteBtn.textContent=on?"🔊 Voice on":"🔇 Muted";if(!on&&window.speechSynthesis){seq++;speechSynthesis.cancel()}}
+muteBtn.onclick=()=>setVoice(!D.voice);
+function fillVoices(){const s=document.getElementById("voices");if(!s)return;s.innerHTML="";voices().forEach(v=>s.add(new Option(`${v.name} (${v.lang})`,v.voiceURI,false,v.voiceURI===D.voiceURI)))}
+function pickVoice(id){D.voiceURI=id;setVoice(true);stop();speak("I’m safe right now.")}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=fillVoices;
+function theme(){D.theme=="auto"?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=D.theme}
+function show(h){app.innerHTML=h;scrollTo(0,0)}
+function streak(){let n=0,b=(D.days[key()]||{}).done?0:1;while((D.days[key(b)]||{}).done){n++;b++}return n}
+
+function intro(){show(`<h1>Talk to your brain, daily</h1>
+<p>Check in with how you feel. Then hear eight sentences, one at a time, and say each one out loud.</p>
+<p>Each sentence stays on screen for 5 seconds. Pause whenever you want longer.</p>
+<p class="soft">Your mood and journal stay in this browser.</p>
+<button class="go" onclick="D.seen=true;save();home()">Get started</button>`)}
+
+function home(){stop();const t=D.days[key()]||{},n=streak();
+show(`<h1>Daily Brain Conversation</h1>
+<h2>How are you feeling today?</h2>
+<div class="row moods">${M.map((m,k)=>`<button aria-pressed="${t.mood===k}" onclick="today().mood=${k};save();home()"><b>${m[0]}</b>${m[1]}</button>`).join("")}</div>
+<button class="go" ${t.mood==null?"disabled style='opacity:.45'":""} onclick="start()">${t.done?"Repeat today’s sentences":"Start today’s sentences"}</button>
+<p class="soft row"><span>${n?`${n}-day streak`:"Finish today to start a streak"}${t.done?". Done for today.":""}</span><span style="flex:0 0 auto">${new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</span></p>
+<div class="row"><button onclick="progress()">Progress</button><button onclick="settings()">Settings</button></div>`)}
+
+function start(){const day=Math.floor(new Date(key())/864e5);
+picks=S.map((s,k)=>{const l=s[2].length;if(!l)return"";let x=Math.sin(day*97+k*13)*1e4;return s[2][Math.floor((x-Math.floor(x))*l)]});i=0;learn()}
+const head=()=>`<div class="path" aria-label="Sentence ${i+1} of 8">${S.map((s,k)=>`<i class="${k<=i?"on":""}"></i>`).join("")}</div>`;
+
+function learn(){stop();const[s,why]=S[i],ex=picks[i];
+show(`${head()}<p class="say">${s}</p><p class="soft">${why}</p>${ex?`<p class="ex">${ex}</p>`:""}
+<button class="go" onclick="repeat()">Now I’ll say it</button>
+<div class="row" style="margin-top:8px"><button onclick="learn()">Hear again</button><button onclick="home()">Stop for now</button></div>`);
+speak(`${s} ${why}`,ex&&"For example: "+ex)}
+
+function repeat(){stop();let left=5,paused=false;
+show(`${head()}<p class="say">${S[i][0]}</p><p class="soft">Say it out loud.</p>
+<div class="ring" id="ring" style="--p:0%"><div id="num">5</div></div>
+<div class="row"><button id="pause">Pause to reflect</button><button onclick="next()">Next</button></div>`);
+const p=document.getElementById("pause");
+p.onclick=()=>{paused=!paused;p.textContent=paused?"Resume":"Pause to reflect"};
+timer=setInterval(()=>{if(paused)return;left-=.1;
+document.getElementById("ring").style.setProperty("--p",(5-left)/5*100+"%");
+document.getElementById("num").textContent=Math.ceil(Math.max(left,0));
+if(left<=0)next()},100)}
+function next(){stop();++i<8?learn():finish()}
+
+function finish(){today().done=true;save();
+show(`<h1>All eight said.</h1><p>${streak()}-day streak.</p>
+<h2>Journal (optional)</h2><textarea id="j" placeholder="What’s next for you today?"></textarea>
+<button class="go" onclick="today().journal=document.getElementById('j').value;save();home()">Save and close</button>`);
+document.getElementById("j").value=today().journal||""}
+
+function progress(){const W=350,w=W/range;let bars="",count=0;
+for(let b=range-1;b>=0;b--){const d=D.days[key(b)]||{},x=(range-1-b)*w;if(d.done)count++;
+if(d.mood!=null)bars+=`<rect x="${x+w*.15}" y="${130-(d.mood+1)*24}" width="${w*.7}" height="${(d.mood+1)*24}" rx="3" fill="var(--go)" opacity="${d.done?1:.45}"/>`}
+show(`<button onclick="home()">Back</button><h1>${streak()}-day streak</h1>
+<div class="row"><button aria-pressed="${range==7}" onclick="range=7;progress()">Week</button><button aria-pressed="${range==30}" onclick="range=30;progress()">Month</button></div>
+<h2>Mood, last ${range} days</h2><svg viewBox="0 0 ${W} 136" role="img" aria-label="Mood by day">${bars}<line x1="0" x2="${W}" y1="131" y2="131" stroke="var(--line)"/></svg>
+<p class="soft">Taller is better, from 😢 to 😄. Completed on ${count} of ${range} days.</p>
+<h2>Journal</h2><div id="list"></div>`);
+const list=document.getElementById("list");
+Object.keys(D.days).sort().reverse().forEach(k=>{if(!D.days[k].journal)return;const p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=k+"\n"+D.days[k].journal;list.append(p)});
+if(!list.children.length)list.textContent="Entries you save after a session appear here."}
+
+function settings(){show(`<button onclick="home()">Back</button><h1>Settings</h1>
+<h2>Voice narration</h2><div class="row">${[true,false].map(v=>`<button aria-pressed="${D.voice==v}" onclick="setVoice(${v});settings()">${v?"On":"Off"}</button>`).join("")}</div>
+<h2>Choose a voice</h2><select id="voices" aria-label="Voice" onchange="pickVoice(this.value)"></select>
+<h2>Appearance</h2><div class="row">${["auto","light","dark"].map(v=>`<button aria-pressed="${D.theme==v}" onclick="D.theme='${v}';save();theme();settings()">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div>
+<h2>Tutorial</h2><button onclick="intro()">Show the introduction again</button>`);fillVoices()}
+theme();setVoice(D.voice);D.seen?home():intro();
+</script>
